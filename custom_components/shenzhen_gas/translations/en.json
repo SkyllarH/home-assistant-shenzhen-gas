@@ -1,0 +1,99 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Shenzhen Gas",
+        "description": "Paste the CodeId and accountChannelId lines from the same Shenzhen Gas HTTPS request.",
+        "data": {
+          "headers": "Mini-program request headers"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update Shenzhen Gas session",
+        "description": "Paste the CodeId and accountChannelId lines from the same Shenzhen Gas HTTPS request.",
+        "data": {
+          "headers": "Mini-program request headers"
+        }
+      },
+      "account": {
+        "title": "Select an account",
+        "data": {
+          "account": "Select an account"
+        }
+      },
+      "meter": {
+        "title": "Select a meter for usage tracking",
+        "data": {
+          "meter": "Select a meter for usage tracking"
+        }
+      }
+    },
+    "error": {
+      "invalid_headers": "Check CodeId and accountChannelId in the request headers.",
+      "invalid_auth": "Session rejected. Capture fresh headers from the mini program.",
+      "cannot_connect": "The Shenzhen Gas query failed. Try again later.",
+      "account_missing": "The new session does not include this account.",
+      "no_accounts": "No gas accounts are linked to this session."
+    },
+    "abort": {
+      "already_configured": "This gas account is already configured.",
+      "reauth_successful": "The Shenzhen Gas session has been updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Balance"
+      },
+      "payable": {
+        "name": "Amount due"
+      },
+      "bill_amount": {
+        "name": "Latest bill amount"
+      },
+      "bill_usage": {
+        "name": "Latest billed usage"
+      },
+      "bill_period": {
+        "name": "Latest billing period"
+      },
+      "bill_due": {
+        "name": "Latest bill due date"
+      },
+      "raw_reading": {
+        "name": "Reported meter reading"
+      },
+      "report_time": {
+        "name": "Meter report time"
+      },
+      "meter_reading": {
+        "name": "Gas meter total"
+      },
+      "today_usage": {
+        "name": "Gas used today"
+      },
+      "yesterday_usage": {
+        "name": "Gas used yesterday"
+      },
+      "reading_date": {
+        "name": "Latest usage date"
+      },
+      "valve": {
+        "name": "Valve status"
+      },
+      "battery": {
+        "name": "Battery level"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Meter online"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh gas data"
+      }
+    }
+  }
+}

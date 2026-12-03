@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>深圳燃气配置提取</title>
+<style>
+  body { max-width: 42rem; margin: 4rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui; color: #17252b; }
+  textarea { display: block; box-sizing: border-box; width: 100%; padding: .75rem; margin: 1rem 0; }
+  label, input { display: block; }
+</style>
+<h1>深圳燃气配置提取</h1>
+<p>选择 Surge 导出的归档目录。文件在浏览器内读取。</p>
+<label>Surge 归档目录 <input id="archive" type="file" webkitdirectory multiple></label>
+<p id="status" role="status"></p>
+<label for="output">Home Assistant 配置内容</label>
+<textarea id="output" rows="3" readonly></textarea>
+<button id="copy" disabled>选择配置内容</button>
+<script>
+const archive = document.querySelector('#archive');
+const output = document.querySelector('#output');
+const status = document.querySelector('#status');
+const copy = document.querySelector('#copy');
+let selection = 0;
+archive.addEventListener('change', async () => {
+  const currentSelection = ++selection;
+  output.value = '';
+  copy.disabled = true;
+  status.textContent = '正在读取归档…';
+  const models = [...archive.files].filter(file => file.name === 'model.json'
+    && file.webkitRelativePath.includes('wechat.szgas.com.cn'));
+  const sessions = [];
+  for (const file of models) {
+    try {
+      const model = JSON.parse(await file.text());
+      const url = new URL(model.URL);
+      if (url.origin !== 'https://wechat.szgas.com.cn' || !url.pathname.startsWith('/api/')) continue;
+      const header = model.requestHeader || '';
+      const code = header.match(/^CodeId:[ \t]*(\S+)[ \t]*\r?$/im)?.[1];
+      const channel = header.match(/^accountChannelId:[ \t]*(\d+)[ \t]*\r?$/im)?.[1];
+      if (code && channel) sessions.push({ code, channel, id: Number(model.id) || 0 });
+    } catch {
+      // An unreadable entry does not prevent matching a different request.
+    }
+  }
+  if (currentSelection !== selection) return;
+  sessions.sort((a, b) => b.id - a.id);
+  if (!sessions.length) {
+    status.textContent = '未找到包含这两项请求头的深圳燃气请求。';
+    return;
+  }
+  const { code, channel } = sessions[0];
+  output.value = `CodeId: ${code}\naccountChannelId: ${channel}`;
+  copy.disabled = false;
+  status.textContent = '已提取最近一条请求的配置值。';
+});
+copy.addEventListener('click', () => {
+  output.focus();
+  output.select();
+  status.textContent = '配置已选中，可以复制并粘贴到 Home Assistant。';
+});
+</script>

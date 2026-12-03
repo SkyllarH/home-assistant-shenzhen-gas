@@ -1,0 +1,99 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "添加深圳燃气",
+        "description": "粘贴同一条深圳燃气小程序 HTTPS 请求里的 CodeId 和 accountChannelId 两行。",
+        "data": {
+          "headers": "小程序请求头"
+        }
+      },
+      "reauth_confirm": {
+        "title": "更新深圳燃气会话",
+        "description": "粘贴同一条深圳燃气小程序 HTTPS 请求里的 CodeId 和 accountChannelId 两行。",
+        "data": {
+          "headers": "小程序请求头"
+        }
+      },
+      "account": {
+        "title": "选择燃气户号",
+        "data": {
+          "account": "选择燃气户号"
+        }
+      },
+      "meter": {
+        "title": "选择用于统计的燃气表",
+        "data": {
+          "meter": "选择用于统计的燃气表"
+        }
+      }
+    },
+    "error": {
+      "invalid_headers": "请检查请求头里的 CodeId 和 accountChannelId。",
+      "invalid_auth": "会话校验失败，请从小程序重新获取请求头。",
+      "cannot_connect": "暂时无法完成深圳燃气查询，请稍后重试。",
+      "account_missing": "新会话未绑定当前燃气户号。",
+      "no_accounts": "当前微信会话没有绑定燃气户号。"
+    },
+    "abort": {
+      "already_configured": "此燃气户号已添加。",
+      "reauth_successful": "深圳燃气会话已更新。"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "余额"
+      },
+      "payable": {
+        "name": "当前待缴"
+      },
+      "bill_amount": {
+        "name": "最近账单金额"
+      },
+      "bill_usage": {
+        "name": "最近账单用量"
+      },
+      "bill_period": {
+        "name": "最近账期"
+      },
+      "bill_due": {
+        "name": "最近账单缴费截止日"
+      },
+      "raw_reading": {
+        "name": "表具上报读数"
+      },
+      "report_time": {
+        "name": "表具上报时间"
+      },
+      "meter_reading": {
+        "name": "累计燃气读数"
+      },
+      "today_usage": {
+        "name": "今日用气量"
+      },
+      "yesterday_usage": {
+        "name": "昨日用气量"
+      },
+      "reading_date": {
+        "name": "最新用气日期"
+      },
+      "valve": {
+        "name": "阀门状态"
+      },
+      "battery": {
+        "name": "电池电量"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "表具在线"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "刷新燃气数据"
+      }
+    }
+  }
+}

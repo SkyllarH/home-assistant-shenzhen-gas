@@ -1,0 +1,36 @@
+type: vertical-stack
+cards:
+  - type: entities
+    title: 深圳燃气
+    show_header_toggle: false
+    entities:
+      - sensor.shenzhen_gas_amount_due
+      - sensor.shenzhen_gas_balance
+      - sensor.shenzhen_gas_latest_bill_amount
+      - sensor.shenzhen_gas_latest_billed_usage
+      - sensor.shenzhen_gas_gas_used_today
+      - sensor.shenzhen_gas_gas_used_yesterday
+      - binary_sensor.shenzhen_gas_meter_online
+      - button.shenzhen_gas_refresh_gas_data
+  - type: markdown
+    title: 最近账单
+    content: |-
+      {% set bill_entity = 'sensor.shenzhen_gas_latest_billing_period' %}
+      {% set bills = state_attr(bill_entity, 'bills') or [] %}
+      {% if bills %}
+      | 账期 | 金额 | 用量 |
+      | --- | ---: | ---: |
+      {% for bill in bills -%}
+      | {{ bill.period or bill.month or '—' }} | {{ bill.amount if bill.amount is not none else '—' }} | {{ bill.usage if bill.usage is not none else '—' }} |
+      {% endfor %}
+      {% else %}
+      暂无账单
+      {% endif %}
+  - type: statistics-graph
+    title: 每日用气
+    period: day
+    days_to_show: 30
+    stat_types:
+      - change
+    entities:
+      - sensor.shenzhen_gas_gas_meter_total
