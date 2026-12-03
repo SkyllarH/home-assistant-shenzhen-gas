@@ -71,8 +71,33 @@ class GasSensor(GasEntity, SensorEntity):
             case "reading_date":
                 return {"daily_history": data["daily_history"]}
             case "bill_period":
-                return {"bills": data["bills"], "lines": data["bill_lines"]}
+                history = self.coordinator.history
+                baseline, _ = history.baseline if history else (None, None)
+                return {
+                    "bills": data["bills"],
+                    "lines": data["bill_lines"],
+                    "gas_overview": {
+                        "title": self.coordinator.config_entry.title,
+                        "payable": data["payable"],
+                        "balance": data["balance"],
+                        "meter": history is not None,
+                        "today": data["today_usage"],
+                        "yesterday": data["yesterday_usage"],
+                        "usage_since_start": usage_since_start(data["meter_reading"], baseline),
+                        "days": data["daily_history"],
+                        "months": list(history.available_months) if history else [],
+                        "start_date": history.start.isoformat() if history and history.start else None,
+                        "statistic_id": history.statistic_id if history else None,
+                        "last_refresh": data["last_refresh"],
+                    },
+                }
         return None
+
+def usage_since_start(current, baseline):
+    if current is None or baseline is None or current < baseline:
+        return None
+    return float(Decimal(str(current)) - Decimal(str(baseline)))
+
 
 class GasUsageSinceStart(GasEntity, SensorEntity):
     _attr_translation_key = "usage_since_start"
@@ -83,9 +108,7 @@ class GasUsageSinceStart(GasEntity, SensorEntity):
     def native_value(self):
         current = self.coordinator.data["meter_reading"]
         baseline, _ = self.coordinator.history.baseline
-        if current is None or baseline is None or current < baseline:
-            return None
-        return float(Decimal(str(current)) - Decimal(str(baseline)))
+        return usage_since_start(current, baseline)
 
     @property
     def extra_state_attributes(self):

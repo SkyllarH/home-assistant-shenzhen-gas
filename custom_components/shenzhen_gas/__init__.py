@@ -1,5 +1,9 @@
 """Shenzhen Gas integration."""
 
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -11,6 +15,18 @@ from .coordinator import GasCoordinator
 from .history import GasHistory
 
 type GasConfigEntry = ConfigEntry[GasCoordinator]
+CARD_URL = "/shenzhen_gas/shenzhen-gas-card.js"
+CARD_ICON_URL = "/shenzhen_gas/icon.png"
+
+
+async def async_setup(hass: HomeAssistant, config) -> bool:
+    integration = Path(__file__).parent
+    await hass.http.async_register_static_paths([
+        StaticPathConfig(CARD_URL, str(integration / "www/shenzhen-gas-card.js"), False),
+        StaticPathConfig(CARD_ICON_URL, str(integration / "brand/icon.png"), False),
+    ])
+    add_extra_js_url(hass, f"{CARD_URL}?v=0.4.0")
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GasConfigEntry) -> bool:

@@ -56,6 +56,7 @@ class GasHistory:
         if self.start:
             self.statistic_id += f"_{self.start:%Y%m%d}"
         self.readings = {}
+        self.available_months = ()
         self.store = Store(hass, 1, f"{DOMAIN}.daily_gas.{entry.entry_id}")
         self.checked = {}
         self.submitted = None
@@ -86,12 +87,11 @@ class GasHistory:
                     await self.store.async_save({"volumes": updated, "readings": self.readings})
                     saved = {"readings": dict(self.readings)}
                     volumes = updated
-                if self.coordinator:
-                    self.coordinator.async_update_listeners()
                 selected = (
                     {day: value for day, value in volumes.items() if day >= self.start.isoformat()}
                     if self.start else volumes
                 )
+                self.available_months = tuple(sorted({day[:7] for day in selected}, reverse=True))
                 if selected and selected != self.submitted:
                     async_add_external_statistics(
                         self.hass,
@@ -110,6 +110,8 @@ class GasHistory:
                         list(recorder_rows(selected)),
                     )
                     self.submitted = selected
+                if self.coordinator:
+                    self.coordinator.async_update_listeners()
             except (OSError, HomeAssistantError):
                 LOGGER.warning("深圳燃气历史统计更新失败，下次同步时重试")
             await asyncio.sleep(3600)

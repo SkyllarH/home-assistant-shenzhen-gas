@@ -93,6 +93,7 @@ class GasCoordinator(DataUpdateCoordinator):
         payable = number(arrears.get("payableAmt"))
         battery = number(meter_data.get("batteryVoltage"))
         return {
+            "last_refresh": datetime.now(SHENZHEN).isoformat(),
             "meter_reading": latest_reading,
             "today_usage": days.get(today, {}).get("usage"),
             "yesterday_usage": days.get(yesterday, {}).get("usage"),

@@ -3,10 +3,10 @@
   "name": "深圳燃气",
   "codeowners": ["@SkyllarH"],
   "config_flow": true,
-  "dependencies": ["recorder"],
+  "dependencies": ["frontend", "http", "recorder"],
   "documentation": "https://github.com/SkyllarH/home-assistant-shenzhen-gas",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/SkyllarH/home-assistant-shenzhen-gas/issues",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }
