@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Add Shenzhen Gas",
-        "description": "Paste the CodeId and accountChannelId lines from the same Shenzhen Gas HTTPS request.",
+        "description": "Paste the full mini-program request headers to prefill the next form, or continue with this field blank to enter them manually.",
         "data": {
           "headers": "Mini-program request headers"
         }
       },
       "reauth_confirm": {
         "title": "Update Shenzhen Gas session",
-        "description": "Paste the CodeId and accountChannelId lines from the same Shenzhen Gas HTTPS request.",
+        "description": "Paste the full mini-program request headers to prefill the next form, or continue with this field blank to enter them manually.",
         "data": {
           "headers": "Mini-program request headers"
         }
@@ -26,6 +26,21 @@
         "data": {
           "meter": "Select a meter for usage tracking"
         }
+      },
+      "fields": {
+        "title": "Confirm session credentials",
+        "data": {
+          "code_id": "CodeId",
+          "channel_id": "accountChannelId"
+        }
+      },
+      "history": {
+        "title": "Gas history settings",
+        "description": "Optionally enter a starting reading. Otherwise the earliest available reading on or after the start date is used.",
+        "data": {
+          "start_date": "Start date",
+          "start_reading": "Starting meter reading (m³, optional)"
+        }
       }
     },
     "error": {
@@ -33,7 +48,9 @@
       "invalid_auth": "Session rejected. Capture fresh headers from the mini program.",
       "cannot_connect": "The Shenzhen Gas query failed. Try again later.",
       "account_missing": "The new session does not include this account.",
-      "no_accounts": "No gas accounts are linked to this session."
+      "no_accounts": "No gas accounts are linked to this session.",
+      "invalid_start_date": "Choose a date in the last 120 calendar months, no later than today.",
+      "invalid_start_reading": "Enter a valid, nonnegative meter reading."
     },
     "abort": {
       "already_configured": "This gas account is already configured.",
@@ -83,6 +100,9 @@
       },
       "battery": {
         "name": "Battery level"
+      },
+      "usage_since_start": {
+        "name": "Gas used since start"
       }
     },
     "binary_sensor": {
@@ -94,6 +114,25 @@
       "refresh": {
         "name": "Refresh gas data"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gas history settings",
+        "description": "Optionally enter a starting reading. Otherwise the earliest available reading on or after the start date is used.",
+        "data": {
+          "start_date": "Start date",
+          "start_reading": "Starting meter reading (m³, optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_start_date": "Choose a date in the last 120 calendar months, no later than today.",
+      "invalid_start_reading": "Enter a valid, nonnegative meter reading."
+    },
+    "abort": {
+      "no_meter": "This account has no meter for usage statistics."
     }
   }
 }

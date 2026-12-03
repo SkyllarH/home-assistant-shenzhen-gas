@@ -10,6 +10,7 @@ cards:
       - sensor.shenzhen_gas_latest_billed_usage
       - sensor.shenzhen_gas_gas_used_today
       - sensor.shenzhen_gas_gas_used_yesterday
+      - sensor.shenzhen_gas_gas_used_since_start
       - binary_sensor.shenzhen_gas_meter_online
       - button.shenzhen_gas_refresh_gas_data
   - type: markdown
@@ -28,9 +29,11 @@ cards:
       {% endif %}
   - type: statistics-graph
     title: 每日用气
+    chart_type: bar
     period: day
     days_to_show: 30
     stat_types:
       - change
     entities:
-      - sensor.shenzhen_gas_gas_meter_total
+      # 从开发者工具 → 统计复制完整 ID。
+      - shenzhen_gas:daily_gas_replace_with_entry_id

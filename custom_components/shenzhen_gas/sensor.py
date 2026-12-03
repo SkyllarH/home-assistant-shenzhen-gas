@@ -1,5 +1,7 @@
 """Account, billing, and meter sensors."""
 
+from decimal import Decimal
+
 from homeassistant.components.sensor import (
     SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass,
 )
@@ -47,7 +49,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     descriptions = ACCOUNT_SENSORS
     if entry.data.get(CONF_METER):
         descriptions += METER_SENSORS
-    async_add_entities(GasSensor(entry, description) for description in descriptions)
+    entities = [GasSensor(entry, description) for description in descriptions]
+    if entry.data.get(CONF_METER):
+        entities.append(GasUsageSinceStart(entry, "usage_since_start"))
+    async_add_entities(entities)
 
 
 class GasSensor(GasEntity, SensorEntity):
@@ -68,3 +73,28 @@ class GasSensor(GasEntity, SensorEntity):
             case "bill_period":
                 return {"bills": data["bills"], "lines": data["bill_lines"]}
         return None
+
+class GasUsageSinceStart(GasEntity, SensorEntity):
+    _attr_translation_key = "usage_since_start"
+    _attr_native_unit_of_measurement = VOLUME
+    _attr_icon = "mdi:meter-gas"
+
+    @property
+    def native_value(self):
+        current = self.coordinator.data["meter_reading"]
+        baseline, _ = self.coordinator.history.baseline
+        if current is None or baseline is None or current < baseline:
+            return None
+        return float(Decimal(str(current)) - Decimal(str(baseline)))
+
+    @property
+    def extra_state_attributes(self):
+        history = self.coordinator.history
+        baseline, baseline_date = history.baseline
+        return {
+            "start_date": history.start.isoformat() if history.start else None,
+            "starting_meter_reading": baseline,
+            "starting_meter_reading_date": baseline_date,
+            "current_meter_reading": self.coordinator.data["meter_reading"],
+            "history_statistic_id": history.statistic_id,
+        }

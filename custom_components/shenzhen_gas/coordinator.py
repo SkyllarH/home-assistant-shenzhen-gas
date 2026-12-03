@@ -20,6 +20,7 @@ class GasCoordinator(DataUpdateCoordinator):
                          update_interval=timedelta(minutes=30))
         self.client = client
         self.account = None
+        self.history = None
 
     async def _async_setup(self):
         await self._load_account()

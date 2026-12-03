@@ -1,16 +1,17 @@
 """Configure a bound Shenzhen Gas account."""
 
-from http.client import HTTPMessage
-from email.parser import Parser
+from datetime import date, datetime
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow
+from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, TextSelector, TextSelectorConfig
+from homeassistant.helpers.selector import DateSelector, SelectSelector, SelectSelectorConfig, TextSelector, TextSelectorConfig, TextSelectorType
 
 from .api import GasAuthError, GasClient, GasError
-from .const import CONF_ACCOUNT, CONF_CHANNEL_ID, CONF_CODE_ID, CONF_METER, DOMAIN
+from .const import CONF_ACCOUNT, CONF_CHANNEL_ID, CONF_CODE_ID, CONF_METER, CONF_START_DATE, CONF_START_READING, DOMAIN
+
+from .model import SHENZHEN, number
 
 
 def suffix(identifier):
@@ -18,14 +19,21 @@ def suffix(identifier):
 
 
 def parse_headers(value: str) -> tuple[str, str]:
-    value = value.replace("\r\n", "\n").strip()
-    lines = value.splitlines()
-    if lines and lines[0].startswith(("GET ", "POST ")):
-        value = "\n".join(lines[1:])
-    parsed = Parser(_class=HTTPMessage).parsestr(value, headersonly=True)
-    code = (parsed.get("CodeId") or "").strip()
-    channel = (parsed.get("accountChannelId") or "").strip()
-    if not code or not code.isascii() or any(char.isspace() for char in code):
+    headers = {}
+    for line in value.strip().replace("\r\n", "\n").split("\n\n", 1)[0].splitlines():
+        name, separator, field = line.partition(":")
+        name, field = name.strip().lower(), field.strip()
+        if not separator or name not in {"codeid", "accountchannelid"}:
+            continue
+        if name in headers and headers[name] != field:
+            raise ValueError
+        headers[name] = field
+    return validate_credentials(headers.get("codeid", ""), headers.get("accountchannelid", ""))
+
+
+def validate_credentials(code, channel):
+    code, channel = code.strip(), channel.strip()
+    if not code or any(not 33 <= ord(char) <= 126 for char in code):
         raise ValueError
     if not channel.isascii() or not channel.isdecimal() or len(channel) > 20:
         raise ValueError
@@ -44,11 +52,41 @@ class GasConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(self, user_input=None):
         return await self._credentials("reauth_confirm", user_input)
 
+    @staticmethod
+    def async_get_options_flow(config_entry):
+        return GasOptionsFlow()
+
     async def _credentials(self, step, user_input):
+        self._credential_step = step
         errors = {}
         if user_input is not None:
+            header = user_input.get("headers") or ""
             try:
-                self._code, self._channel = parse_headers(user_input["headers"])
+                self._prefill = {}
+                if header.strip():
+                    code, channel = parse_headers(header)
+                    self._prefill = {CONF_CODE_ID: code, CONF_CHANNEL_ID: channel}
+            except ValueError:
+                errors["base"] = "invalid_headers"
+            else:
+                return await self.async_step_fields()
+        return self.async_show_form(
+            step_id=step,
+            data_schema=vol.Schema({
+                vol.Optional("headers"): TextSelector(TextSelectorConfig(multiline=True))
+            }),
+            errors=errors,
+        )
+
+    async def async_step_fields(self, user_input=None):
+        errors = {}
+        step = self._credential_step
+        if user_input is not None:
+            self._prefill = user_input
+            try:
+                self._code, self._channel = validate_credentials(
+                    user_input[CONF_CODE_ID], user_input[CONF_CHANNEL_ID]
+                )
             except ValueError:
                 errors["base"] = "invalid_headers"
             else:
@@ -76,11 +114,13 @@ class GasConfigFlow(ConfigFlow, domain=DOMAIN):
                         )
                     else:
                         errors["base"] = "no_accounts"
+        schema = vol.Schema({
+            vol.Required(CONF_CODE_ID): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
+            vol.Required(CONF_CHANNEL_ID): TextSelector(),
+        })
         return self.async_show_form(
-            step_id=step,
-            data_schema=vol.Schema({
-                vol.Required("headers"): TextSelector(TextSelectorConfig(multiline=True))
-            }),
+            step_id="fields",
+            data_schema=self.add_suggested_values_to_schema(schema, self._prefill),
             errors=errors,
         )
 
@@ -122,8 +162,75 @@ class GasConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _finish(self, meter):
         await self.async_set_unique_id(self._account)
         self._abort_if_unique_id_configured()
+        self._meter = meter
+        if meter:
+            return await self.async_step_history()
+        return self._create_account({})
+
+    async def async_step_history(self, user_input=None):
+        settings, errors = history_settings(user_input)
+        if user_input is not None and not errors:
+            return self._create_account(settings)
+        return self.async_show_form(
+            step_id="history",
+            data_schema=self.add_suggested_values_to_schema(
+                history_schema(), user_input if user_input is not None else {
+                    CONF_START_DATE: datetime.now(SHENZHEN).date().replace(day=1).isoformat()
+                }
+            ),
+            errors=errors,
+        )
+
+    def _create_account(self, settings):
         return self.async_create_entry(
             title=f"深圳燃气 {suffix(self._account)}",
             data={CONF_CODE_ID: self._code, CONF_CHANNEL_ID: self._channel,
-                  CONF_ACCOUNT: self._account, CONF_METER: meter},
+                  CONF_ACCOUNT: self._account, CONF_METER: self._meter},
+            options=settings,
+        )
+
+
+def history_schema():
+    return vol.Schema({
+        vol.Optional(CONF_START_DATE): DateSelector(),
+        vol.Optional(CONF_START_READING): vol.Coerce(float),
+    })
+
+
+def history_settings(user_input):
+    settings, errors = {}, {}
+    if not user_input:
+        return settings, errors
+    if raw_date := user_input.get(CONF_START_DATE):
+        try:
+            start = date.fromisoformat(raw_date)
+            today = datetime.now(SHENZHEN).date()
+            month_age = (today.year - start.year) * 12 + today.month - start.month
+            if month_age >= 120 or start > today:
+                raise ValueError
+            settings[CONF_START_DATE] = start.isoformat()
+        except (TypeError, ValueError):
+            errors[CONF_START_DATE] = "invalid_start_date"
+    if (raw_reading := user_input.get(CONF_START_READING)) is not None:
+        reading = number(raw_reading)
+        if reading is None or reading < 0:
+            errors[CONF_START_READING] = "invalid_start_reading"
+        else:
+            settings[CONF_START_READING] = reading
+    return settings, errors
+
+
+class GasOptionsFlow(OptionsFlowWithReload):
+    async def async_step_init(self, user_input=None):
+        if not self.config_entry.data.get(CONF_METER):
+            return self.async_abort(reason="no_meter")
+        settings, errors = history_settings(user_input)
+        if user_input is not None and not errors:
+            return self.async_create_entry(title="", data=settings)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                history_schema(), self.config_entry.options if user_input is None else user_input
+            ),
+            errors=errors,
         )

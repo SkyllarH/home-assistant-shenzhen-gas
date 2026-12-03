@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "添加深圳燃气",
-        "description": "粘贴同一条深圳燃气小程序 HTTPS 请求里的 CodeId 和 accountChannelId 两行。",
+        "description": "粘贴完整的小程序请求 Header，下一步会预填凭据。留空继续即可手动输入。",
         "data": {
           "headers": "小程序请求头"
         }
       },
       "reauth_confirm": {
         "title": "更新深圳燃气会话",
-        "description": "粘贴同一条深圳燃气小程序 HTTPS 请求里的 CodeId 和 accountChannelId 两行。",
+        "description": "粘贴完整的小程序请求 Header，下一步会预填凭据。留空继续即可手动输入。",
         "data": {
           "headers": "小程序请求头"
         }
@@ -26,6 +26,21 @@
         "data": {
           "meter": "选择用于统计的燃气表"
         }
+      },
+      "fields": {
+        "title": "确认会话凭据",
+        "data": {
+          "code_id": "CodeId",
+          "channel_id": "accountChannelId"
+        }
+      },
+      "history": {
+        "title": "历史用气起算设置",
+        "description": "可手填起始读数；留空时取起算日及之后最早可用的读数。",
+        "data": {
+          "start_date": "起算日期",
+          "start_reading": "起始表读数（m³，可选）"
+        }
       }
     },
     "error": {
@@ -33,7 +48,9 @@
       "invalid_auth": "会话校验失败，请从小程序重新获取请求头。",
       "cannot_connect": "暂时无法完成深圳燃气查询，请稍后重试。",
       "account_missing": "新会话未绑定当前燃气户号。",
-      "no_accounts": "当前微信会话没有绑定燃气户号。"
+      "no_accounts": "当前微信会话没有绑定燃气户号。",
+      "invalid_start_date": "请选择近 120 个自然月内、且不晚于今天的日期。",
+      "invalid_start_reading": "请输入有效的非负表读数。"
     },
     "abort": {
       "already_configured": "此燃气户号已添加。",
@@ -83,6 +100,9 @@
       },
       "battery": {
         "name": "电池电量"
+      },
+      "usage_since_start": {
+        "name": "累积用气量"
       }
     },
     "binary_sensor": {
@@ -94,6 +114,25 @@
       "refresh": {
         "name": "刷新燃气数据"
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "历史用气起算设置",
+        "description": "可手填起始读数；留空时取起算日及之后最早可用的读数。",
+        "data": {
+          "start_date": "起算日期",
+          "start_reading": "起始表读数（m³，可选）"
+        }
+      }
+    },
+    "error": {
+      "invalid_start_date": "请选择近 120 个自然月内、且不晚于今天的日期。",
+      "invalid_start_reading": "请输入有效的非负表读数。"
+    },
+    "abort": {
+      "no_meter": "此户号没有可用于统计的燃气表。"
     }
   }
 }
