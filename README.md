@@ -1,4 +1,4 @@
-# 深圳燃气 · Home Assistant
+# 深圳燃气 · Home Assistant 集成
 
 把深圳燃气微信小程序的账单、待缴金额和日用气记录接入 Home Assistant，在仪表盘查看用气趋势，在能源面板回看历史用量。
 
